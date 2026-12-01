@@ -5,13 +5,13 @@
     <key>method</key>
     <string>app-store-connect</string>
     <key>destination</key>
-    <string>upload</string>
+    <string>export</string>
     <key>teamID</key>
     <string>8G65S9KX9U</string>
     <key>signingStyle</key>
     <string>automatic</string>
     <key>manageAppVersionAndBuildNumber</key>
-    <true/>
+    <false/>
     <key>testFlightInternalTestingOnly</key>
     <true/>
     <key>uploadSymbols</key>

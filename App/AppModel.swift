@@ -1,0 +1,133 @@
+import Foundation
+import Observation
+import UserNotifications
+import WatchConnectivity
+
+/// What the setup guide shows: live notification and watch state, the steps the user
+/// ticked off by hand, and the recent relays.
+@MainActor
+@Observable
+final class AppModel {
+    static let shared = AppModel()
+
+    private(set) var notifications = NotificationState()
+    private(set) var watch = WatchState()
+    private(set) var activity = AppModel.loadActivity()
+
+    // Shortcuts automations and the watch's Action button can't be read by the app, so the user ticks them off.
+    var automationsDone = UserDefaults.standard.bool(forKey: "automationsDone") {
+        didSet { UserDefaults.standard.set(automationsDone, forKey: "automationsDone") }
+    }
+    var actionButtonDone = UserDefaults.standard.bool(forKey: "actionButtonDone") {
+        didSet { UserDefaults.standard.set(actionButtonDone, forKey: "actionButtonDone") }
+    }
+
+    var notificationsReady: Bool { notifications.matchesRecommendation }
+    var watchReady: Bool { watch.appInstalled && actionButtonDone }
+    var stepsDone: Int { [notificationsReady, automationsDone, watchReady].filter { $0 }.count }
+    static let stepCount = 3
+
+    func refresh() async {
+        let session = WCSession.default
+        if WCSession.isSupported(), session.activationState == .activated {
+            watch = WatchState(known: true, paired: session.isPaired, appInstalled: session.isWatchAppInstalled)
+        }
+        notifications = NotificationState(await UNUserNotificationCenter.current().notificationSettings())
+    }
+
+    func requestNotifications() async {
+        _ = try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert])
+        await refresh()
+    }
+
+    /// Posts relay-N from the iPhone itself, exactly as a watch press would.
+    func test(_ slot: Int) async throws {
+        try await Relay.post(slot: slot)
+        record(slot, from: .iPhone)
+    }
+
+    func record(_ slot: Int, from source: RelayEvent.Source) {
+        activity.insert(RelayEvent(slot: slot, source: source, date: .now), at: 0)
+        activity = Array(activity.prefix(10))
+        UserDefaults.standard.set(try? JSONEncoder().encode(activity), forKey: "activity")
+    }
+
+    private static func loadActivity() -> [RelayEvent] {
+        guard let data = UserDefaults.standard.data(forKey: "activity") else { return [] }
+        return (try? JSONDecoder().decode([RelayEvent].self, from: data)) ?? []
+    }
+}
+
+/// The parts of Settings → Notifications → Watch Relay that the app can read. With the recommended
+/// values the relay notification stays out of sight but still runs the Shortcuts automation.
+struct NotificationState: Equatable {
+    var loaded = false
+    var authorization = UNAuthorizationStatus.notDetermined
+    var lockScreen = false
+    var notificationCenter = false
+    var banners = false
+    var temporaryBanners = false
+    var previewsNever = false
+
+    init() {}
+
+    init(_ settings: UNNotificationSettings) {
+        loaded = true
+        authorization = settings.authorizationStatus
+        lockScreen = settings.lockScreenSetting == .enabled
+        notificationCenter = settings.notificationCenterSetting == .enabled
+        banners = settings.alertSetting == .enabled
+        temporaryBanners = settings.alertStyle == .banner
+        previewsNever = settings.showPreviewsSetting == .never
+    }
+
+    var allowed: Bool { authorization == .authorized }
+
+    var matchesRecommendation: Bool {
+        allowed && !recommendations.contains { $0.ok == false }
+    }
+
+    /// The settings that keep the relay notification hidden while it still runs the automation,
+    /// in the order Settings lists them. Without permission the other settings mean nothing.
+    var recommendations: [NotificationRecommendation] {
+        let readable = loaded && allowed
+        return [
+            .init(title: "Allow Notifications", value: "On", ok: loaded ? allowed : nil),
+            .init(title: "Lock Screen", value: "Off", ok: readable ? !lockScreen : nil),
+            .init(title: "Notification Center", value: "Off", ok: readable ? !notificationCenter : nil),
+            .init(title: "Banners", value: "On", ok: readable ? banners : nil),
+            .init(title: "Banner Style", value: "Temporary", ok: readable && banners ? temporaryBanners : nil),
+            .init(title: "Show on Mac", value: "Off", ok: nil),
+            .init(title: "Show Previews", value: "Never", ok: readable ? previewsNever : nil),
+            .init(title: "Notification Grouping", value: "Off", ok: nil),
+            .init(title: "Prioritize Notifications", value: "Off", ok: nil),
+            .init(title: "Summarize Notifications", value: "Off", ok: nil),
+        ]
+    }
+}
+
+/// One row of Settings › Notifications › Watch Relay. `ok` is nil when the app can't read that setting.
+struct NotificationRecommendation: Identifiable {
+    let title: String
+    let value: String
+    let ok: Bool?
+
+    var id: String { title }
+}
+
+struct WatchState: Equatable {
+    var known = false
+    var paired = false
+    var appInstalled = false
+}
+
+struct RelayEvent: Codable, Equatable, Identifiable {
+    enum Source: String, Codable {
+        case watch, iPhone
+    }
+
+    var id = UUID()
+    let slot: Int
+    let source: Source
+    let date: Date
+}
