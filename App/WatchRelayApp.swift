@@ -26,33 +26,3 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         completionHandler([.banner, .list])
     }
 }
-
-struct ContentView: View {
-    @State private var status = "Checking notification permission…"
-
-    var body: some View {
-        NavigationStack {
-            List {
-                Section { Text(status) }
-                Section("Test") {
-                    ForEach(Array(Relay.slots), id: \.self) { slot in
-                        Button("Send relay-\(slot)") {
-                            Task { try? await Relay.post(slot: slot) }
-                        }
-                    }
-                }
-                Section("Setup") {
-                    Text("Shortcuts → Automation → + → When I get a notification → App: Watch Relay, message contains relay-1 → Run Immediately.")
-                    Text("Watch → Settings → Action Button → pick a Fast Relay control (from the watch app).")
-                }
-            }
-            .navigationTitle("Watch Relay")
-        }
-        .task {
-            let granted = (try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert])) ?? false
-            status = granted
-                ? "Notifications allowed."
-                : "Notifications are off. Turn them on in Settings → Notifications → Watch Relay."
-        }
-    }
-}

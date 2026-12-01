@@ -19,13 +19,22 @@ final class PhoneLink: NSObject, WCSessionDelegate, Sendable {
             do {
                 try await Relay.post(slot: slot)
                 reply(["ok": true])
+                await AppModel.shared.record(slot, from: .watch)
             } catch {
                 reply(["ok": false, "error": error.localizedDescription])
             }
         }
     }
 
-    func session(_ session: WCSession, activationDidCompleteWith activationState: WCSessionActivationState, error: Error?) {}
+    // Keep the setup guide's "watch app installed" state current.
+    func session(_ session: WCSession, activationDidCompleteWith activationState: WCSessionActivationState, error: Error?) {
+        Task { await AppModel.shared.refresh() }
+    }
+
+    func sessionWatchStateDidChange(_ session: WCSession) {
+        Task { await AppModel.shared.refresh() }
+    }
+
     func sessionDidBecomeInactive(_ session: WCSession) {}
     func sessionDidDeactivate(_ session: WCSession) { session.activate() }
 }
