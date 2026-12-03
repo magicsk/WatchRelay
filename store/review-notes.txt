@@ -1,0 +1,13 @@
+Watch Relay runs a Shortcuts automation on the iPhone when you press a relay on the Apple Watch. The watch app messages the iPhone app, the iPhone app posts a local notification such as "relay-1", and an automation the user created in Apple's Shortcuts app runs when it arrives. There is no account, no server and no data collection.
+
+HOW TO TEST (no Apple Watch needed for steps 1-4)
+1. Open Watch Relay, tap Notifications, then Allow Notifications.
+2. In the Shortcuts app, create an automation: When I Get a Notification, App: Watch Relay, Message contains: relay-1, Run Immediately. Add any visible action, such as Show Notification.
+3. Back in Watch Relay, tap Run next to Relay 1.
+4. The automation runs.
+5. With a paired Apple Watch: open Watch Relay on the watch and tap 1. Relays can also be pressed from a Fast Relay control in the watch's Control Center, or with the Action button on Apple Watch Ultra.
+
+NOTES
+- The app uses local notifications only, no push notifications. The notification is what starts the user's own automation. The Notifications page in the app suggests settings that keep it off the screen. The user changes them in Settings.
+- On iPad, the Run buttons and the Relay controls in Control Center work the same way. The Apple Watch pairs with an iPhone, so the watch steps apply to iPhone only.
+- Requires iOS 27 or iPadOS 27, for the notification trigger in Shortcuts.

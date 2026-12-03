@@ -11,16 +11,22 @@
   },
   "groups" : [
     {
+      "layers" : [ { "image-name" : "face.png", "name" : "Face" } ],
+      "name" : "Face",
+      "shadow" : { "kind" : "neutral", "opacity" : 0.5 },
+      "translucency" : { "enabled" : false, "value" : 0.5 }
+    },
+    {
+      "layers" : [ { "image-name" : "strap.png", "name" : "Strap", "opacity" : 0.6 } ],
+      "name" : "Strap",
+      "shadow" : { "kind" : "neutral", "opacity" : 0.3 },
+      "translucency" : { "enabled" : true, "value" : 0.4 }
+    },
+    {
       "layers" : [ { "image-name" : "waves.png", "name" : "Waves" } ],
       "name" : "Waves",
       "shadow" : { "kind" : "neutral", "opacity" : 0.4 },
       "translucency" : { "enabled" : true, "value" : 0.3 }
-    },
-    {
-      "layers" : [ { "image-name" : "watch.png", "name" : "Watch" } ],
-      "name" : "Watch",
-      "shadow" : { "kind" : "neutral", "opacity" : 0.5 },
-      "translucency" : { "enabled" : false, "value" : 0.5 }
     }
   ],
   "supported-platforms" : {

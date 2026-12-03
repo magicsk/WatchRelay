@@ -1,6 +1,6 @@
 import SwiftUI
 
-// The three setup steps, each its own page.
+// The setup steps, each its own page.
 
 struct NotificationsGuide: View {
     private let model = AppModel.shared
@@ -28,7 +28,7 @@ struct NotificationsGuide: View {
                 Text("Settings › Notifications › Watch Relay")
             } footer: {
                 Text(!model.notifications.loaded ? "Checking notification settings…"
-                     : model.notifications.allowed ? "The app can't read the settings marked with a dash, so check those by hand."
+                     : model.notifications.allowed ? "The app can't read the settings marked with a dash, so check those by hand. Your \(AppModel.device) may not have all of them."
                      : "Allow notifications first. The app checks the other settings after that.")
             }
 
@@ -54,7 +54,7 @@ struct AutomationsGuide: View {
         List {
             Section {
                 GuideIntro(symbol: "square.2.layers.3d.fill", color: .indigo,
-                           text: "Create one automation per relay. It runs your actions, like switching playback to your AirPods or changing the noise control mode, as soon as its notification arrives. Needs iOS 27 or later.")
+                           text: "Create one automation per relay. It runs your actions, like switching playback to your AirPods or changing the noise control mode, as soon as its notification arrives.")
             }
 
             Section("In Shortcuts") {
@@ -110,7 +110,7 @@ struct WatchGuide: View {
         List {
             Section {
                 GuideIntro(symbol: "applewatch", color: .blue,
-                           text: "Put a Fast Relay control on the Action button. A press opens Watch Relay on the watch for a moment, has this iPhone post the notification, and taps your wrist when it's done.")
+                           text: "Press a relay on your watch, with or without an Action button. This iPhone posts the notification, and the watch taps your wrist when it's done.")
             }
 
             Section {
@@ -126,22 +126,32 @@ struct WatchGuide: View {
                 }
             }
 
-            Section("Action button") {
-                StepText(number: 1, text: "On the watch, open **Settings** › **Action Button**.")
-                StepText(number: 2, text: "Pick a **Fast Relay** control, 1 to 4.")
-                StepText(number: 3, text: "Press the Action button. The relay shows up under **Recent** in this app.")
-                Toggle("The Action button is set", isOn: $model.actionButtonDone)
+            Section {
+                TipRow(symbol: "square.grid.2x2", title: "In the app",
+                       text: "Open Watch Relay on the watch and tap 1 to 4.")
+                TipRow(symbol: "switch.2", title: "In Control Center",
+                       text: "Press the side button, scroll down and tap Edit. Tap the add button and pick a Fast Relay control.")
+                TipRow(symbol: "button.programmable", title: "On the Action button",
+                       text: "On an Apple Watch Ultra, open Settings › Action Button and pick a Fast Relay control.")
+            } header: {
+                Text("Ways to press a relay")
+            } footer: {
+                Text("Use the Fast Relay controls. watchOS also lists the iPhone's own Relay controls, but those take 5 to 10 seconds.")
             }
 
-            Section("Tips") {
-                TipRow(symbol: "bolt.fill", title: "Use Fast Relay",
-                       text: "watchOS also lists the iPhone's own Relay controls, but those take 5 to 10 seconds.")
-                TipRow(symbol: "square.grid.2x2", title: "More buttons",
-                       text: "Add Fast Relay controls to Control Center on the watch, or open Watch Relay there for all four.")
-                TipRow(symbol: "app.badge", title: "Keep the iPhone app around",
-                       text: "The watch wakes Watch Relay in the background. If you swipe it away in the App Switcher, open it once before the next press.")
-                TipRow(symbol: "bell.slash", title: "No buzz on your wrist",
-                       text: "In the Watch app on this iPhone, go to Notifications › Watch Relay and turn mirroring off.")
+            Section {
+                StepText(number: 1, text: "Open the **Watch** app on this iPhone and tap **Notifications**.")
+                StepText(number: 2, text: "Turn off **Watch Relay**. If it opens a page instead, choose **Custom** › **Notifications Off**.")
+            } header: {
+                Text("Turn off notifications on the watch")
+            } footer: {
+                Text("This keeps relay notifications off your wrist. Your automations still run.")
+            }
+
+            Section {
+                Toggle("My watch is set up", isOn: $model.watchDone)
+            } footer: {
+                Text("Don't swipe Watch Relay away in this iPhone's App Switcher, or the watch can't wake it. If you did, open it once.")
             }
         }
         .navigationTitle("Apple Watch")

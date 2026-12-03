@@ -1,11 +1,11 @@
 #!/usr/bin/env swift
-// Renders Watch Relay's app icon as an Icon Composer document with one transparent layer per part, so the
-// system can build the Liquid Glass, dark, tinted and clear looks. The iPhone and watch apps share it:
+// Draws Watch Relay's app icon as an Icon Composer document with one transparent layer per part, so the
+// system can build the Liquid Glass, dark, tinted and clear looks. The iPhone, iPad and watch apps share it:
 //
 //   swift scripts/make_icon.swift      (from the repo root; writes AppIcon.icon)
 //
-// Layers, top to bottom: the radio waves and the watch, both split out of the SF Symbol
-// applewatch.radiowaves.left.and.right (its secondary and primary layers), on a blue gradient fill.
+// Layers, top to bottom: a round watch face, its strap, and the radio waves, on a blue gradient fill.
+// The shapes are drawn here on purpose: Apple allows neither SF Symbols nor its own hardware in app icons.
 // Preview a rendition with:
 //
 //   "/Applications/Xcode.app/Contents/Applications/Icon Composer.app/Contents/Executables/ictool" \
@@ -15,29 +15,72 @@
 import AppKit
 
 let size = 1024.0
+let center = NSPoint(x: size / 2, y: size / 2)
 
-/// Draws one layer of the symbol in white, the other layer clear, centered on a transparent canvas.
-func render(_ name: String, palette: [NSColor]) throws {
-    let config = NSImage.SymbolConfiguration(pointSize: 400, weight: .medium)
-        .applying(NSImage.SymbolConfiguration(paletteColors: palette))
-    let symbol = NSImage(systemSymbolName: "applewatch.radiowaves.left.and.right", accessibilityDescription: nil)!
-        .withSymbolConfiguration(config)!
+/// Runs `draw` on a transparent canvas with white as the color, and saves it as a layer.
+func layer(_ name: String, draw: () -> Void) throws {
     let bitmap = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: Int(size), pixelsHigh: Int(size),
                                   bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
                                   colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0)!
     NSGraphicsContext.saveGraphicsState()
     NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: bitmap)
-    let s = symbol.size, scale = 740 / max(s.width, s.height)
-    let w = s.width * scale, h = s.height * scale
-    symbol.draw(in: NSRect(x: (size - w) / 2, y: (size - h) / 2, width: w, height: h))
+    NSColor.white.set()
+    draw()
     NSGraphicsContext.restoreGraphicsState()
     try bitmap.representation(using: .png, properties: [:])!
         .write(to: URL(filePath: "AppIcon.icon/Assets/\(name).png"))
 }
 
+func point(_ radius: Double, _ degrees: Double) -> NSPoint {
+    NSPoint(x: center.x + radius * cos(degrees * .pi / 180), y: center.y + radius * sin(degrees * .pi / 180))
+}
+
+try? FileManager.default.removeItem(atPath: "AppIcon.icon/Assets")
 try FileManager.default.createDirectory(atPath: "AppIcon.icon/Assets", withIntermediateDirectories: true)
-try render("watch", palette: [.white, .clear])
-try render("waves", palette: [.clear, .white])
+
+try layer("face") {
+    NSBezierPath(ovalIn: NSRect(x: center.x - 178, y: center.y - 178, width: 356, height: 356)).fill()
+    // The hands are cut out, so the fill shows through.
+    NSGraphicsContext.current!.compositingOperation = .clear
+    let hands = NSBezierPath()
+    hands.move(to: point(112, 90))
+    hands.line(to: center)
+    hands.line(to: point(84, -30))
+    hands.lineWidth = 40
+    hands.lineCapStyle = .round
+    hands.lineJoinStyle = .round
+    hands.stroke()
+}
+
+try layer("strap") {
+    for side in [1.0, -1.0] {
+        let strap = NSBezierPath()
+        strap.move(to: NSPoint(x: center.x - 112, y: center.y + side * 110))
+        strap.line(to: NSPoint(x: center.x - 82, y: center.y + side * 300))
+        strap.line(to: NSPoint(x: center.x + 82, y: center.y + side * 300))
+        strap.line(to: NSPoint(x: center.x + 112, y: center.y + side * 110))
+        strap.close()
+        strap.lineWidth = 36
+        strap.lineJoinStyle = .round
+        strap.fill()
+        strap.stroke()
+    }
+    // Nothing behind the face, or it would show through the hands.
+    NSGraphicsContext.current!.compositingOperation = .clear
+    NSBezierPath(ovalIn: NSRect(x: center.x - 170, y: center.y - 170, width: 340, height: 340)).fill()
+}
+
+try layer("waves") {
+    for radius in [262.0, 362.0] {
+        for middle in [0.0, 180.0] {
+            let wave = NSBezierPath()
+            wave.appendArc(withCenter: center, radius: radius, startAngle: middle - 34, endAngle: middle + 34)
+            wave.lineWidth = 46
+            wave.lineCapStyle = .round
+            wave.stroke()
+        }
+    }
+}
 
 let json = """
 {
@@ -53,16 +96,22 @@ let json = """
   },
   "groups" : [
     {
+      "layers" : [ { "image-name" : "face.png", "name" : "Face" } ],
+      "name" : "Face",
+      "shadow" : { "kind" : "neutral", "opacity" : 0.5 },
+      "translucency" : { "enabled" : false, "value" : 0.5 }
+    },
+    {
+      "layers" : [ { "image-name" : "strap.png", "name" : "Strap", "opacity" : 0.6 } ],
+      "name" : "Strap",
+      "shadow" : { "kind" : "neutral", "opacity" : 0.3 },
+      "translucency" : { "enabled" : true, "value" : 0.4 }
+    },
+    {
       "layers" : [ { "image-name" : "waves.png", "name" : "Waves" } ],
       "name" : "Waves",
       "shadow" : { "kind" : "neutral", "opacity" : 0.4 },
       "translucency" : { "enabled" : true, "value" : 0.3 }
-    },
-    {
-      "layers" : [ { "image-name" : "watch.png", "name" : "Watch" } ],
-      "name" : "Watch",
-      "shadow" : { "kind" : "neutral", "opacity" : 0.5 },
-      "translucency" : { "enabled" : false, "value" : 0.5 }
     }
   ],
   "supported-platforms" : {
