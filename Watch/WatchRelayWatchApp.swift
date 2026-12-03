@@ -56,7 +56,7 @@ struct RelayView: View {
     @ViewBuilder private var status: some View {
         switch link.state {
         case .idle:
-            Text("Tap a relay or use the Action button.")
+            Text("Tap a relay to run it on your iPhone.")
                 .foregroundStyle(.secondary)
         case .sending(let slot):
             Text("Sending relay-\(slot)…")

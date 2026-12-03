@@ -1,5 +1,5 @@
-import Foundation
 import Observation
+import UIKit
 import UserNotifications
 import WatchConnectivity
 
@@ -10,26 +10,31 @@ import WatchConnectivity
 final class AppModel {
     static let shared = AppModel()
 
+    /// An Apple Watch pairs with an iPhone only, so the iPad app has no watch step.
+    static let usesWatch = WCSession.isSupported()
+    /// "iPhone" or "iPad".
+    static let device = UIDevice.current.model
+
     private(set) var notifications = NotificationState()
     private(set) var watch = WatchState()
     private(set) var activity = AppModel.loadActivity()
 
-    // Shortcuts automations and the watch's Action button can't be read by the app, so the user ticks them off.
+    // The app can't read Shortcuts automations or where the watch's relay controls are, so the user ticks them off.
     var automationsDone = UserDefaults.standard.bool(forKey: "automationsDone") {
         didSet { UserDefaults.standard.set(automationsDone, forKey: "automationsDone") }
     }
-    var actionButtonDone = UserDefaults.standard.bool(forKey: "actionButtonDone") {
-        didSet { UserDefaults.standard.set(actionButtonDone, forKey: "actionButtonDone") }
+    var watchDone = UserDefaults.standard.bool(forKey: "watchDone") {
+        didSet { UserDefaults.standard.set(watchDone, forKey: "watchDone") }
     }
 
     var notificationsReady: Bool { notifications.matchesRecommendation }
-    var watchReady: Bool { watch.appInstalled && actionButtonDone }
+    var watchReady: Bool { watch.appInstalled && watchDone }
     var stepsDone: Int { [notificationsReady, automationsDone, watchReady].filter { $0 }.count }
-    static let stepCount = 3
+    static let stepCount = usesWatch ? 3 : 2
 
     func refresh() async {
         let session = WCSession.default
-        if WCSession.isSupported(), session.activationState == .activated {
+        if Self.usesWatch, session.activationState == .activated {
             watch = WatchState(known: true, paired: session.isPaired, appInstalled: session.isWatchAppInstalled)
         }
         notifications = NotificationState(await UNUserNotificationCenter.current().notificationSettings())
@@ -40,10 +45,10 @@ final class AppModel {
         await refresh()
     }
 
-    /// Posts relay-N from the iPhone itself, exactly as a watch press would.
-    func test(_ slot: Int) async throws {
+    /// Posts relay-N from this device, exactly as a watch press would.
+    func run(_ slot: Int) async throws {
         try await Relay.post(slot: slot)
-        record(slot, from: .iPhone)
+        record(slot, from: .app)
     }
 
     func record(_ slot: Int, from source: RelayEvent.Source) {
@@ -123,7 +128,7 @@ struct WatchState: Equatable {
 
 struct RelayEvent: Codable, Equatable, Identifiable {
     enum Source: String, Codable {
-        case watch, iPhone
+        case watch, app
     }
 
     var id = UUID()

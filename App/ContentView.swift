@@ -1,12 +1,14 @@
 import SwiftUI
 
-/// Home screen: how a press travels, the three setup steps with live status, test buttons and recent relays.
+/// Home screen: how a press travels, the setup steps with live status, the relays and the recent ones.
+/// On the iPad it's the sidebar, with the open guide next to it.
 struct ContentView: View {
     private let model = AppModel.shared
     @Environment(\.scenePhase) private var scenePhase
+    @State private var compactColumn = NavigationSplitViewColumn.sidebar
 
     var body: some View {
-        NavigationStack {
+        NavigationSplitView(preferredCompactColumn: $compactColumn) {
             List {
                 Section { OverviewHeader(stepsDone: model.stepsDone) }
 
@@ -20,9 +22,11 @@ struct ContentView: View {
                                 detail: model.automationsDone ? "Created" : "One per relay",
                                 symbol: "square.2.layers.3d.fill", color: .indigo, done: model.automationsDone)
                     }
-                    NavigationLink { WatchGuide() } label: {
-                        StepRow(title: "Apple Watch", detail: watchDetail,
-                                symbol: "applewatch", color: .blue, done: model.watchReady)
+                    if AppModel.usesWatch {
+                        NavigationLink { WatchGuide() } label: {
+                            StepRow(title: "Apple Watch", detail: watchDetail,
+                                    symbol: "applewatch", color: .blue, done: model.watchReady)
+                        }
                     }
                 }
 
@@ -33,18 +37,24 @@ struct ContentView: View {
                 } footer: {
                     Text(model.notifications.loaded && !model.notifications.allowed
                          ? "Allow notifications first, under Notifications above."
-                         : "Test posts the notification from this iPhone, just like a watch press. Its automation should run right away.")
+                         : AppModel.usesWatch
+                         ? "Run posts the notification from this iPhone, just like a watch press. Its automation should run right away."
+                         : "Run posts the notification, and its automation should run right away. You can also add Relay controls to Control Center. To press relays on an Apple Watch, use Watch Relay on your iPhone.")
                 }
 
                 Section("Recent") {
                     if model.activity.isEmpty {
-                        Text("Presses from your watch show up here.")
+                        Text(AppModel.usesWatch ? "Presses from your watch show up here." : "Relays you run show up here.")
                             .foregroundStyle(.secondary)
                     }
                     ForEach(model.activity) { ActivityRow(event: $0) }
                 }
             }
+            .listStyle(.insetGrouped)
             .navigationTitle("Watch Relay")
+            .navigationSplitViewColumnWidth(min: 340, ideal: 380)
+        } detail: {
+            NavigationStack { NotificationsGuide() }
         }
         .task { await model.refresh() }
         .onChange(of: scenePhase) { _, phase in
@@ -70,11 +80,11 @@ struct ContentView: View {
         if !watch.known { return "Checking…" }
         if !watch.paired { return "No Apple Watch paired" }
         if !watch.appInstalled { return "Install the watch app" }
-        return model.actionButtonDone ? "Fast Relay on the Action button" : "Set up the Action button"
+        return model.watchDone ? "Ready" : "Choose how to press a relay"
     }
 }
 
-/// Press → iPhone → notification → Shortcut, plus overall progress.
+/// Watch → iPhone → notification → Shortcut, plus overall progress.
 private struct OverviewHeader: View {
     let stepsDone: Int
 
@@ -83,22 +93,24 @@ private struct OverviewHeader: View {
     var body: some View {
         VStack(spacing: 16) {
             HStack(spacing: 2) {
-                FlowNode(symbol: "applewatch", label: "Watch")
-                FlowArrow()
-                FlowNode(symbol: "iphone", label: "iPhone")
+                if AppModel.usesWatch {
+                    FlowNode(symbol: "applewatch", label: "Watch")
+                    FlowArrow()
+                }
+                FlowNode(symbol: AppModel.device.lowercased(), label: AppModel.device)
                 FlowArrow()
                 FlowNode(symbol: "bell.badge", label: "Notification")
                 FlowArrow()
                 FlowNode(symbol: "square.2.layers.3d", label: "Shortcut")
             }
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel("Watch to iPhone to notification to Shortcut")
+            .accessibilityLabel("\(AppModel.usesWatch ? "Watch to " : "")\(AppModel.device) to notification to Shortcut")
             VStack(spacing: 6) {
                 Text(ready ? "Ready to Relay" : "Finish Setup")
                     .font(.title3.bold())
                 Text(ready
-                     ? "Press the Action button on your watch to run a Shortcuts automation on this iPhone."
-                     : "Run iPhone-only Shortcuts actions from your watch's Action button. \(stepsDone) of \(AppModel.stepCount) steps done.")
+                     ? "Press a relay\(AppModel.usesWatch ? " on your watch" : "") to run a Shortcuts automation on this \(AppModel.device)."
+                     : "Run \(AppModel.device) Shortcuts actions from \(AppModel.usesWatch ? "your Apple Watch" : "Control Center"). \(stepsDone) of \(AppModel.stepCount) steps done.")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
@@ -184,9 +196,9 @@ private struct RelayRow: View {
                     .foregroundStyle(.secondary)
             }
             Spacer()
-            Button("Test") {
+            Button("Run") {
                 Task {
-                    if (try? await model.test(slot)) != nil { sent += 1 }
+                    if (try? await model.run(slot)) != nil { sent += 1 }
                 }
             }
             .buttonStyle(.bordered)
@@ -207,13 +219,13 @@ private struct ActivityRow: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            Image(systemName: event.source == .watch ? "applewatch" : "iphone")
+            Image(systemName: event.source == .watch ? "applewatch" : AppModel.device.lowercased())
                 .foregroundStyle(.secondary)
                 .frame(width: 24)
             VStack(alignment: .leading, spacing: 2) {
                 Text("relay-\(event.slot)")
                     .monospaced()
-                Text(event.source == .watch ? "From Apple Watch" : "Test from this iPhone")
+                Text(event.source == .watch ? "From Apple Watch" : "From this \(AppModel.device)")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
             }
