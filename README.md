@@ -48,8 +48,10 @@ asc builds upload --app 6840474043 --ipa build/export/WatchRelay.ipa
 ```
 
 The Internal TestFlight group gets every build once App Store Connect finishes processing it. The same
-build can go to the App Store. Support and the privacy policy live in the public
-[WatchRelay-issues](https://github.com/magicsk/WatchRelay-issues) repo.
+build can go to the App Store.
+
+`store/` has the App Store text (`asc metadata apply --dir store/metadata`), the notes for App Review, and
+the support page and privacy policy, which get published as the public `WatchRelay-issues` repo.
 
 ## Dev install on the iPhone (no watch app)
 
