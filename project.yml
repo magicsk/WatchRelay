@@ -7,7 +7,7 @@ settings:
     CODE_SIGN_STYLE: Automatic
     SWIFT_VERSION: "6.0"
     MARKETING_VERSION: "1.0"
-    CURRENT_PROJECT_VERSION: "5"
+    CURRENT_PROJECT_VERSION: "6"
 targets:
   WatchRelay:
     type: application
@@ -38,6 +38,11 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: eu.magicsk.WatchRelay
         TARGETED_DEVICE_FAMILY: "1,2"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+    # Time-sensitive relay notifications (Shared/Relay.swift).
+    entitlements:
+      path: App/WatchRelay.entitlements
+      properties:
+        com.apple.developer.usernotifications.time-sensitive: true
     dependencies:
       - target: WatchRelayControls
       - target: WatchRelayWatch
@@ -58,6 +63,11 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: eu.magicsk.WatchRelay.Controls
         TARGETED_DEVICE_FAMILY: "1,2"
+    # The iPhone Relay controls post the notification from this extension.
+    entitlements:
+      path: Controls/WatchRelayControls.entitlements
+      properties:
+        com.apple.developer.usernotifications.time-sensitive: true
   WatchRelayWatch:
     type: application
     platform: watchOS

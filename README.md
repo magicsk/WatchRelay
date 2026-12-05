@@ -20,6 +20,7 @@ automation ("When I Get a Notification") runs your actions when it arrives:
 The iPhone app walks through all of this and checks what it can:
 
 1. **Notifications.** Allow them, then in Settings › Notifications › Watch Relay use:
+   Time Sensitive Notifications on (relays are time-sensitive, so a Focus doesn't hold them),
    Lock Screen off, Notification Center off, Banners on, Banner Style Temporary, Show on Mac off,
    Show Previews Never, Notification Grouping off, Prioritize and Summarize off. The notification
    then stays off the screen but still runs the automation.

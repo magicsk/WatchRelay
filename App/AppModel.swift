@@ -68,6 +68,7 @@ final class AppModel {
 struct NotificationState: Equatable {
     var loaded = false
     var authorization = UNAuthorizationStatus.notDetermined
+    var timeSensitive = false
     var lockScreen = false
     var notificationCenter = false
     var banners = false
@@ -79,6 +80,7 @@ struct NotificationState: Equatable {
     init(_ settings: UNNotificationSettings) {
         loaded = true
         authorization = settings.authorizationStatus
+        timeSensitive = settings.timeSensitiveSetting == .enabled
         lockScreen = settings.lockScreenSetting == .enabled
         notificationCenter = settings.notificationCenterSetting == .enabled
         banners = settings.alertSetting == .enabled
@@ -98,6 +100,7 @@ struct NotificationState: Equatable {
         let readable = loaded && allowed
         return [
             .init(title: "Allow Notifications", value: "On", ok: loaded ? allowed : nil),
+            .init(title: "Time Sensitive Notifications", value: "On", ok: readable ? timeSensitive : nil),
             .init(title: "Lock Screen", value: "Off", ok: readable ? !lockScreen : nil),
             .init(title: "Notification Center", value: "Off", ok: readable ? !notificationCenter : nil),
             .init(title: "Banners", value: "On", ok: readable ? banners : nil),

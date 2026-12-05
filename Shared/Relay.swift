@@ -14,6 +14,9 @@ enum Relay {
         let content = UNMutableNotificationContent()
         content.title = "Watch Relay"
         content.body = "relay-\(slot)"
+        // Delivered right away, even during a Focus or with a scheduled summary.
+        // Needs the time-sensitive entitlement in the app and the controls extension.
+        content.interruptionLevel = .timeSensitive
         // A unique id per press, so repeated presses aren't merged into one notification.
         let request = UNNotificationRequest(identifier: "relay-\(slot)-\(UUID().uuidString)", content: content, trigger: nil)
         try await center.add(request)
