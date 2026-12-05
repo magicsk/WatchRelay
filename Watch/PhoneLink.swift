@@ -18,6 +18,8 @@ final class PhoneLink: NSObject, WCSessionDelegate {
     private(set) var state = State.idle
     /// Numbers each press, so only the latest one updates `state`.
     private var latestPress = 0
+    /// The press that closes the app once it's sent: one from a control or the Action button.
+    private var closingPress: Int?
 
     override init() {
         super.init()
@@ -25,8 +27,9 @@ final class PhoneLink: NSObject, WCSessionDelegate {
         WCSession.default.activate()
     }
 
-    func send(_ slot: Int) {
+    func send(_ slot: Int, closeWhenSent: Bool = false) {
         latestPress += 1
+        closingPress = closeWhenSent ? latestPress : nil
         state = .sending(slot)
         deliver(slot, press: latestPress, deadline: .now + .seconds(5))
     }
@@ -75,6 +78,14 @@ final class PhoneLink: NSObject, WCSessionDelegate {
         // An older press only gets its haptic; the screen keeps showing the newest press.
         guard press == latestPress else { return }
         state = error.map { .failed(slot, $0) } ?? .sent(slot)
+        if error == nil, press == closingPress {
+            // ponytail: watchOS has no API to close an app or show the watch face, so exit(0) is the
+            // only way back; if App Review objects, drop it and the face returns on its own timer.
+            Task {
+                try? await Task.sleep(for: .milliseconds(600)) // let the success tap play first
+                if press == latestPress { exit(0) }
+            }
+        }
         // Show the result for a few seconds, so reopening the app later doesn't show an old press.
         Task {
             try? await Task.sleep(for: .seconds(5))

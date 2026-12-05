@@ -136,7 +136,7 @@ struct WatchGuide: View {
             } header: {
                 Text("Ways to press a relay")
             } footer: {
-                Text("Use the Fast Relay controls. watchOS also lists the iPhone's own Relay controls, but those take 5 to 10 seconds.")
+                Text("Use the Fast Relay controls. They open Watch Relay, which closes once the relay is sent. watchOS also lists the iPhone's own Relay controls, but those take 5 to 10 seconds.")
             }
 
             Section {

@@ -9,5 +9,6 @@ HOW TO TEST (no Apple Watch needed for steps 1-4)
 
 NOTES
 - The app uses local notifications only, no push notifications. The notification is what starts the user's own automation. The Notifications page in the app suggests settings that keep it off the screen. The user changes them in Settings.
+- After a relay is pressed from a watch control or the Action button, the watch app closes itself once the iPhone confirms it, returning to the watch face. That's intentional, not a crash. Relays pressed inside the watch app keep it open.
 - On iPad, the Run buttons and the Relay controls in Control Center work the same way. The Apple Watch pairs with an iPhone, so the watch steps apply to iPhone only.
 - Requires iOS 27 or iPadOS 27, for the notification trigger in Shortcuts.
