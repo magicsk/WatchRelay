@@ -63,11 +63,6 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: eu.magicsk.WatchRelay.Controls
         TARGETED_DEVICE_FAMILY: "1,2"
-    # The iPhone Relay controls post the notification from this extension.
-    entitlements:
-      path: Controls/WatchRelayControls.entitlements
-      properties:
-        com.apple.developer.usernotifications.time-sensitive: true
   WatchRelayWatch:
     type: application
     platform: watchOS
