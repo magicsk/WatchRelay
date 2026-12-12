@@ -26,6 +26,15 @@ final class AppModel {
     var watchDone = UserDefaults.standard.bool(forKey: "watchDone") {
         didSet { UserDefaults.standard.set(watchDone, forKey: "watchDone") }
     }
+    /// Seconds in which another watch press of the same relay is ignored, so a double press
+    /// (easy with gloves) doesn't run the automation twice. 0 turns it off.
+    var repeatWindow = UserDefaults.standard.object(forKey: "repeatWindow") as? Int ?? 5 {
+        didSet { UserDefaults.standard.set(repeatWindow, forKey: "repeatWindow") }
+    }
+    static let repeatWindows = [0, 3, 5, 10, 30]
+    // ponytail: in memory only, so a repeat runs if iOS ends this app between two presses;
+    // store it in UserDefaults if that ever happens in practice.
+    @ObservationIgnored private var lastWatchRun: [Int: Date] = [:]
 
     var notificationsReady: Bool { notifications.matchesRecommendation }
     var watchReady: Bool { watch.appInstalled && watchDone }
@@ -49,6 +58,21 @@ final class AppModel {
     func run(_ slot: Int) async throws {
         try await Relay.post(slot: slot)
         record(slot, from: .app)
+    }
+
+    /// Posts a watch press, unless the same relay ran from the watch within `repeatWindow`.
+    /// Returns false for an ignored repeat.
+    func runFromWatch(_ slot: Int) async throws -> Bool {
+        if let last = lastWatchRun[slot], Date.now.timeIntervalSince(last) < Double(repeatWindow) { return false }
+        lastWatchRun[slot] = .now // before the await, so a press arriving meanwhile sees it
+        do {
+            try await Relay.post(slot: slot)
+        } catch {
+            lastWatchRun[slot] = nil // nothing ran, so the next press shouldn't count as a repeat
+            throw error
+        }
+        record(slot, from: .watch)
+        return true
     }
 
     func record(_ slot: Int, from source: RelayEvent.Source) {

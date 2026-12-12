@@ -17,9 +17,8 @@ final class PhoneLink: NSObject, WCSessionDelegate, Sendable {
         nonisolated(unsafe) let reply = replyHandler
         Task {
             do {
-                try await Relay.post(slot: slot)
-                reply(["ok": true])
-                await AppModel.shared.record(slot, from: .watch)
+                let ran = try await AppModel.shared.runFromWatch(slot)
+                reply(["ok": true, "skipped": !ran])
             } catch {
                 reply(["ok": false, "error": error.localizedDescription])
             }

@@ -7,9 +7,11 @@ Every relay ends in a local notification `relay-N` from Watch Relay, and an iOS 
 automation ("When I Get a Notification") runs your actions when it arrives:
 
 - **Watch app or Fast Relay N** (watch control, recommended): opens the watch app →
-  WatchConnectivity message → iPhone app wakes in the background → notification. After a
-  control press the watch app quits itself once it's sent (`exit(0)`, since watchOS has no
-  API to return to the face).
+  WatchConnectivity message → iPhone app wakes in the background → notification. The watch
+  taps the wrist on press and again once it's sent. After a control press the watch app quits
+  itself once it's sent (`exit(0)`, since watchOS has no API to return to the face). The
+  iPhone ignores a repeat watch press of the same relay within "Ignore repeats for" (5 s by
+  default, on the Apple Watch page), so a double press doesn't run the automation twice.
 - **Relay N** (iPhone control shown on the watch): watchOS relays the press to the iPhone.
   Works, but took 5–10 s before the notification appeared.
 - **iPad:** the app's Run buttons and the Relay N controls post the notification on the iPad itself.

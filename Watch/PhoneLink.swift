@@ -12,6 +12,8 @@ final class PhoneLink: NSObject, WCSessionDelegate {
         case idle
         case sending(Int)
         case sent(Int)
+        /// The iPhone ignored the press: the same relay ran moments earlier (a double press).
+        case skipped(Int)
         case failed(Int, String)
     }
 
@@ -28,6 +30,7 @@ final class PhoneLink: NSObject, WCSessionDelegate {
     }
 
     func send(_ slot: Int, closeWhenSent: Bool = false) {
+        tap(.start) // right away, so a press is felt even with gloves on
         latestPress += 1
         closingPress = closeWhenSent ? latestPress : nil
         state = .sending(slot)
@@ -45,8 +48,9 @@ final class PhoneLink: NSObject, WCSessionDelegate {
         session.sendMessage(
             ["slot": slot],
             replyHandler: { @Sendable reply in
-                let ok = reply["ok"] as? Bool ?? false
-                Task { @MainActor in PhoneLink.shared.finish(slot: slot, press: press, error: ok ? nil : "iPhone couldn't post it") }
+                let result: State = reply["ok"] as? Bool != true ? .failed(slot, "iPhone couldn't post it")
+                    : reply["skipped"] as? Bool == true ? .skipped(slot) : .sent(slot)
+                Task { @MainActor in PhoneLink.shared.finish(press: press, result) }
             },
             errorHandler: { @Sendable error in
                 let nsError = error as NSError
@@ -56,7 +60,7 @@ final class PhoneLink: NSObject, WCSessionDelegate {
                     if notReachable {
                         PhoneLink.shared.retry(slot, press: press, deadline: deadline, error: "iPhone not reachable")
                     } else {
-                        PhoneLink.shared.finish(slot: slot, press: press, error: message)
+                        PhoneLink.shared.finish(press: press, .failed(slot, message))
                     }
                 }
             }
@@ -64,21 +68,21 @@ final class PhoneLink: NSObject, WCSessionDelegate {
     }
 
     private func retry(_ slot: Int, press: Int, deadline: ContinuousClock.Instant, error: String) {
-        guard ContinuousClock.now < deadline else { return finish(slot: slot, press: press, error: error) }
+        guard ContinuousClock.now < deadline else { return finish(press: press, .failed(slot, error)) }
         Task {
             try? await Task.sleep(for: .milliseconds(250))
             deliver(slot, press: press, deadline: deadline)
         }
     }
 
-    private func finish(slot: Int, press: Int, error: String?) {
-        #if !targetEnvironment(simulator) // the simulator plays haptics as sounds on the Mac
-        WKInterfaceDevice.current().play(error == nil ? .success : .failure)
-        #endif
+    private func finish(press: Int, _ result: State) {
+        let failed = if case .failed = result { true } else { false }
+        // A skipped press only had its press tap: nothing ran on the iPhone.
+        if case .sent = result { tap(.success) } else if failed { tap(.failure) }
         // An older press only gets its haptic; the screen keeps showing the newest press.
         guard press == latestPress else { return }
-        state = error.map { .failed(slot, $0) } ?? .sent(slot)
-        if error == nil, press == closingPress {
+        state = result
+        if !failed, press == closingPress {
             // ponytail: watchOS has no API to close an app or show the watch face, so exit(0) is the
             // only way back; if App Review objects, drop it and the face returns on its own timer.
             Task {
@@ -91,6 +95,12 @@ final class PhoneLink: NSObject, WCSessionDelegate {
             try? await Task.sleep(for: .seconds(5))
             if press == latestPress { state = .idle }
         }
+    }
+
+    private func tap(_ haptic: WKHapticType) {
+        #if !targetEnvironment(simulator) // the simulator plays haptics as sounds on the Mac
+        WKInterfaceDevice.current().play(haptic)
+        #endif
     }
 
     nonisolated func session(_ session: WCSession, activationDidCompleteWith activationState: WCSessionActivationState, error: Error?) {}

@@ -110,7 +110,7 @@ struct WatchGuide: View {
         List {
             Section {
                 GuideIntro(symbol: "applewatch", color: .blue,
-                           text: "Press a relay on your watch, with or without an Action button. This iPhone posts the notification, and the watch taps your wrist when it's done.")
+                           text: "Press a relay on your watch, with or without an Action button. This iPhone posts the notification. The watch taps your wrist when you press and again when it's done.")
             }
 
             Section {
@@ -137,6 +137,18 @@ struct WatchGuide: View {
                 Text("Ways to press a relay")
             } footer: {
                 Text("Use the Fast Relay controls. They open Watch Relay, which closes once the relay is sent. watchOS also lists the iPhone's own Relay controls, but those take 5 to 10 seconds.")
+            }
+
+            Section {
+                Picker("Ignore repeats for", selection: $model.repeatWindow) {
+                    ForEach(AppModel.repeatWindows, id: \.self) { seconds in
+                        Text(seconds == 0 ? "Off" : "\(seconds) seconds").tag(seconds)
+                    }
+                }
+            } header: {
+                Text("Double presses")
+            } footer: {
+                Text("Pressing the same relay on the watch again within this time does nothing, so a double press doesn't run your automation twice.")
             }
 
             Section {

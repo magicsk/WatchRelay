@@ -64,6 +64,9 @@ struct RelayView: View {
         case .sent(let slot):
             Label("Sent relay-\(slot)", systemImage: "checkmark.circle.fill")
                 .foregroundStyle(.green)
+        case .skipped(let slot):
+            Label("Ignored a repeat of relay-\(slot)", systemImage: "hand.raised.fill")
+                .foregroundStyle(.secondary)
         case .failed(_, let message):
             Label(message, systemImage: "exclamationmark.triangle.fill")
                 .foregroundStyle(.yellow)
