@@ -1,6 +1,6 @@
 # Watch Relay privacy policy
 
-_Last updated: 3 December 2026_
+_Last updated: December 13, 2026_
 
 Watch Relay doesn't collect any data. It has no accounts, no analytics, no advertising and no
 tracking, it contains no third-party code, and it doesn't connect to the internet.
@@ -17,5 +17,5 @@ tracking, it contains no third-party code, and it doesn't connect to the interne
 
 ## Contact
 
-Questions about privacy: [open an issue](https://github.com/magicsk/WatchRelay-issues/issues/new).
+Questions about privacy: [open an issue](https://github.com/magicsk/WatchRelay/issues/new/choose).
 Changes to this policy are published here, with the date above updated.

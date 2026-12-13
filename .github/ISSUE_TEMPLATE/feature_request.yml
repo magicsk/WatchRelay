@@ -1,0 +1,15 @@
+name: Feature request
+description: An idea for Watch Relay.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like Watch Relay to do?
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: What would you use it for?
+      description: The automation or the situation behind the idea.

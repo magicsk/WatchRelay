@@ -1,7 +1,27 @@
 # Watch Relay
 
 Runs iPhone-only Shortcuts actions (like Set Playback Destination or Set Noise Control Mode) from the
-Apple Watch, with no server in between. Needs iOS 27, for the Shortcuts trigger it relies on.
+Apple Watch, with no server in between. It also works on iPad. Free and open source.
+
+Needs iOS 27 or iPadOS 27, for the Shortcuts trigger it relies on, and watchOS 26 for the watch app.
+
+- [Report a bug or request a feature](https://github.com/magicsk/WatchRelay/issues/new/choose)
+- [Privacy policy](PRIVACY.md): Watch Relay doesn't collect any data.
+
+## Common problems
+
+- **Nothing runs when I press a relay.** In the Shortcuts app, check that the automation is for the
+  Watch Relay app, that the message contains the right text (like `relay-1`) and that it runs
+  immediately. The Run buttons in the iPhone app test it without the watch.
+- **"iPhone not reachable" on the watch.** Open Watch Relay on your iPhone once, and don't swipe it
+  away in the App Switcher. The watch can only wake it in the background if it wasn't closed.
+- **The notification shows up on my screen.** The app's Notifications page lists the settings that
+  hide it and still run the automation.
+- **The notification shows up on my watch.** In the Watch app on your iPhone, open Notifications and
+  turn off Watch Relay.
+- **A relay ran twice.** On the iPhone, open Watch Relay › Apple Watch and raise "Ignore repeats for".
+
+## How it works
 
 Every relay ends in a local notification `relay-N` from Watch Relay, and an iOS 27 Shortcuts
 automation ("When I Get a Notification") runs your actions when it arrives:
@@ -55,17 +75,25 @@ asc builds upload --app 6840474043 --ipa build/export/WatchRelay.ipa
 The Internal TestFlight group gets every build once App Store Connect finishes processing it. The same
 build can go to the App Store.
 
-`store/` has the App Store text (`asc metadata apply --dir store/metadata`), the notes for App Review, and
-the support page and privacy policy, which get published as the public `WatchRelay-issues` repo.
+`store/` has the App Store text and the notes for App Review. Push the text with
+`asc metadata apply --app 6840474043 --version 1.0 --dir store/metadata`. The listing links to this repo
+for support and to `PRIVACY.md` for the privacy policy, so keep both on `main`.
 
 ## Dev install on the iPhone (no watch app)
 
 ```sh
 xcodebuild -project WatchRelay.xcodeproj -scheme WatchRelay -destination 'generic/platform=iOS' \
   -derivedDataPath build -allowProvisioningUpdates build
-xcrun devicectl device install app --device 00008130-000919602242001C \
+xcrun devicectl device install app --device <device-id> \
   build/Build/Products/Debug-iphoneos/WatchRelay.app
 ```
 
+`xcrun devicectl list devices` shows the device ID.
+
 To add more buttons, raise `Relay.slots` and both intents' `inclusiveRange`, then add a
 `RelayNControl` / `FastRelayNControl` to each bundle and a button in the watch `RelayView`.
+
+---
+
+Apple Watch, iPhone, iPad and Shortcuts are trademarks of Apple Inc. Watch Relay is an independent
+app, not affiliated with Apple.
