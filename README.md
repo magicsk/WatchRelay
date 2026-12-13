@@ -1,7 +1,7 @@
 # Watch Relay
 
 Runs iPhone-only Shortcuts actions (like Set Playback Destination or Set Noise Control Mode) from the
-Apple Watch, with no server in between. It also works on iPad. Free and open source.
+Apple Watch, with no server in between. It also works on iPad. Free and open source under the [MIT license](LICENSE).
 
 Needs iOS 27 or iPadOS 27, for the Shortcuts trigger it relies on, and watchOS 26 for the watch app.
 
